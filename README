@@ -1,0 +1,41 @@
+The image editor performs various image processing operations, such as applying filters, cropping, rotating, and supporting basic image selection.
+
+I have implemented a color struct that stores RGB values (r, g, b), representing the color of each pixel.
+
+The image struct stores pixel data, dimensions, the max color value, and specifies whether the image is colored or binary.
+
+"apply_kernel" Function:
+
+The function takes an image and applies a 3x3 kernel (a filter matrix) to the image's pixels, modifying them based on the kernel values. It handles color images (red, green, and blue) and ensures the results are within the allowed color range.
+
+Image Selection:
+
+A Selection struct defines a rectangular region of the image, allowing operations like applying filters to just a selected portion of the image.
+
+Helper Functions:
+
+"allocate_color_matrix" allocates memory for a 2D array of color structs to store pixel data.
+
+"clamp_value" ensures the color values stay within the valid range (0 to the maximum value).
+
+The "free_image" function releases the memory that was allocated for the image after processing.
+
+Cropping:
+
+The editor allows cropping by defining a rectangular area of the image to retain— that being the selected area.
+
+Rotation:
+
+The code supports rotating the image (by 90, 180, or 270 degrees alongside their negative counterparts) to modify its orientation. This transformation adjusts the pixel positions accordingly.
+
+Save:
+
+The editor can save the processed image to a file after performing operations like filtering, cropping, or rotation.
+
+Histogram Calculation:
+
+The image editor includes a histogram feature that computes the frequency distribution of pixel intensities (for each color).
+
+Main Idea:
+
+The image editor provides a comprehensive set of operations for manipulating images, including applying various filters (e.g., blur, sharpen, edge detection), rotating, cropping, and performing color space transformations. With the addition of image selection, histogram analysis, and equalization, the editor offers a lot of functionality.
