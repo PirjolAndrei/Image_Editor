@@ -1,41 +1,76 @@
-The image editor performs various image processing operations, such as applying filters, cropping, rotating, and supporting basic image selection.
+# Image Editor (C++17)
 
-I have implemented a color struct that stores RGB values (r, g, b), representing the color of each pixel.
+A command-line image editor implemented in C++17. It supports Netpbm grayscale and RGB images, selections, cropping, rotation, histograms, histogram equalization, and 3 × 3 convolution filters.
 
-The image struct stores pixel data, dimensions, the max color value, and specifies whether the image is colored or binary.
+## Project structure
 
-"apply_kernel" Function:
+```text
+.
+├── main.cpp                 # Command parser and command dispatch
+├── color.h                  # RGB color structure
+├── point.h                  # Image-coordinate point
+├── selection.h              # Rectangular selection
+├── image.h                  # Image structure and image I/O declarations
+├── image.cpp                # PGM/PPM loading and saving
+├── image_operations.h       # Image-operation declarations and result enums
+├── image_operations.cpp     # Crop, rotate, histogram, equalize, and filters
+├── helper_functions.h       # Small shared numeric helpers
+├── Makefile                 # C++17 build and clean targets
+└── README.md
+```
 
-The function takes an image and applies a 3x3 kernel (a filter matrix) to the image's pixels, modifying them based on the kernel values. It handles color images (red, green, and blue) and ensures the results are within the allowed color range.
+## Build
 
-Image Selection:
+Requirements: GNU Make and a C++17-compatible compiler such as `g++`.
 
-A Selection struct defines a rectangular region of the image, allowing operations like applying filters to just a selected portion of the image.
+```bash
+make
+```
 
-Helper Functions:
+This produces the `image_editor` executable. Remove it with:
 
-"allocate_color_matrix" allocates memory for a 2D array of color structs to store pixel data.
+```bash
+make clean
+```
 
-"clamp_value" ensures the color values stay within the valid range (0 to the maximum value).
+The default build flags are:
 
-The "free_image" function releases the memory that was allocated for the image after processing.
+```text
+g++ -std=c++17 -Wall -Wextra -Wpedantic
+```
 
-Cropping:
+## Supported image formats
 
-The editor allows cropping by defining a rectangular area of the image to retain— that being the selected area.
+- `P2`: ASCII grayscale
+- `P3`: ASCII RGB
+- `P5`: binary grayscale
+- `P6`: binary RGB
 
-Rotation:
+The maximum sample value must be in the range `1..255`. Header comments are supported. Binary sample values are read and written as unsigned bytes.
 
-The code supports rotating the image (by 90, 180, or 270 degrees alongside their negative counterparts) to modify its orientation. This transformation adjusts the pixel positions accordingly.
+## Commands
 
-Save:
+Commands are entered one per line:
 
-The editor can save the processed image to a file after performing operations like filtering, cropping, or rotation.
+| Command | Behavior |
+| --- | --- |
+| `LOAD <filename>` | Loads a PGM/PPM image and selects the entire image. A failed load clears the current image. |
+| `SELECT <x1> <y1> <x2> <y2>` | Selects the half-open rectangle `[x1, x2) × [y1, y2)`. Coordinate order is normalized. An invalid selection leaves the previous selection unchanged. |
+| `SELECT ALL` | Selects the entire current image. |
+| `HISTOGRAM <x> <y>` | Prints a grayscale histogram with at most `x` stars and `y` bins. The bin count must be a power of two from 2 through 256. |
+| `EQUALIZE` | Applies histogram equalization to the entire grayscale image, independent of the current selection. |
+| `ROTATE <angle>` | Rotates the current selection clockwise for positive angles and counterclockwise for negative angles. Supported angles: ±90, ±180, ±270, ±360. A non-square selection is allowed only when it is the entire image. |
+| `CROP` | Keeps only the current selection and selects the resulting image. |
+| `APPLY <EDGE\|SHARPEN\|BLUR\|GAUSSIAN_BLUR>` | Applies the named 3 × 3 filter to the selected region of an RGB image. Pixels on the image border remain unchanged. |
+| `SAVE <filename> [ascii]` | Saves as ASCII when `ascii` is present; otherwise saves in binary format. The output format is chosen from the image type and the requested encoding. |
+| `EXIT` | Exits after an image has been loaded. Without an image, prints `No image loaded`. |
 
-Histogram Calculation:
+## Implementation notes
 
-The image editor includes a histogram feature that computes the frequency distribution of pixel intensities (for each color).
-
-Main Idea:
-
-The image editor provides a comprehensive set of operations for manipulating images, including applying various filters (e.g., blur, sharpen, edge detection), rotating, cropping, and performing color space transformations. With the addition of image selection, histogram analysis, and equalization, the editor offers a lot of functionality.
+- `Image` owns its pixel matrix through `std::vector<std::vector<Color>>`.
+- Loading is performed into a temporary `Image`. The current image is replaced only after the complete file has been validated; a failed `LOAD` leaves the editor with no loaded image.
+- Image dimensions and selection coordinates use the assignment's convention: origin at the upper-left and the second selection point is exclusive.
+- Rotation uses a temporary matrix. A full-image rotation can swap width and height; a partial selection must be square.
+- Convolution reads from the original image and writes to a separate copy, so updates do not affect neighboring calculations in the same pass.
+- Convolution results are rounded and clamped to `[0, max_value]`.
+- Histogram equalization follows the cumulative-histogram formula from the assignment and rounds the mapped values to the nearest integer.
