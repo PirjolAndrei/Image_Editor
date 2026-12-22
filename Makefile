@@ -1,15 +1,16 @@
-CC=gcc
-CFLAGS=-Wall -Wextra -std=c99
-LIBFLAGS=-lm
+CXX ?= g++
+CXXFLAGS ?= -std=c++17 -Wall -Wextra -Wpedantic
 
-TARGETS=image_editor
+TARGET := image_editor
+SOURCES := main.cpp image.cpp image_operations.cpp
+HEADERS := color.h point.h selection.h image.h image_operations.h helper_functions.h
 
-build: $(TARGETS)
+.PHONY: all clean
 
-image_editor: image_editor.c
-	$(CC) $(CFLAGS) image_editor.c -o image_editor $(LIBFLAGS)
+all: $(TARGET)
+
+$(TARGET): $(SOURCES) $(HEADERS)
+	$(CXX) $(CXXFLAGS) $(SOURCES) -o $@
 
 clean:
-	rm -f $(TARGETS)
-
-.PHONY: pack clean
+	rm -f $(TARGET)
